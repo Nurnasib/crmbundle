@@ -26,6 +26,7 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Terminalbd\CrmBundle\Entity\CrmConfig;
 use Terminalbd\CrmBundle\Entity\CrmVisit;
+use Terminalbd\CrmBundle\Entity\CrmVisitDetails;
 use Terminalbd\CrmBundle\Entity\DmsFile;
 use Terminalbd\CrmBundle\Entity\Expense;
 use Terminalbd\CrmBundle\Entity\ExpenseBatch;
@@ -272,6 +273,14 @@ class ExpenseController extends AbstractController
 
         $typeOfVehicles = $this->typeOfVehicle($employee);
 
+        // Visit counts per agent type for the month, same source as the Visit Summary Report
+        $monthStart = strtotime($yearMonth . '-01');
+        $visitRecords = $this->getDoctrine()->getRepository(CrmVisitDetails::class)->getVisitDetailsSummery(date('Y-m-01 00:00:00', $monthStart), date('Y-m-t 23:59:59', $monthStart), [$employee->getId()]);
+        $visitTypeCounts = [];
+        foreach (['agent', 'sub-agent', 'other-agent', 'farmer'] as $process) {
+            $visitTypeCounts[$process] = count($visitRecords[$employee->getId()][$process][date('F', $monthStart)] ?? []);
+        }
+
         $statusIsOneEntities = array_filter($entities, function($n) { if($n->getStatus()==1) return $n; });
         
         return $this->render('@TerminalbdCrm/expense/details.html.twig', [
@@ -290,6 +299,7 @@ class ExpenseController extends AbstractController
             'statusIsOneEntities' => $statusIsOneEntities,
             'ratePerMilage' => $ratePerMilage,
             'nextEmployeeId' => $this->nextUnprocessedEmployeeId($employee, $yearMonth),
+            'visitTypeCounts' => $visitTypeCounts,
         ]);
     }
 
