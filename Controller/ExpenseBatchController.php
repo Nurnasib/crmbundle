@@ -30,6 +30,7 @@ use Terminalbd\CrmBundle\Entity\DmsFile;
 use Terminalbd\CrmBundle\Entity\Expense;
 use Terminalbd\CrmBundle\Entity\ExpenseBatch;
 use Terminalbd\CrmBundle\Entity\ExpenseChart;
+use Terminalbd\CrmBundle\Entity\CrmVisitDetails;
 use Terminalbd\CrmBundle\Entity\ExpenseConveyanceDetails;
 use Terminalbd\CrmBundle\Entity\ExpenseParticular;
 use Terminalbd\CrmBundle\Entity\Setting;
@@ -233,6 +234,15 @@ class ExpenseBatchController extends AbstractController
 
         $transportTypeConveyanceDetails = $this->getDoctrine()->getRepository(ExpenseConveyanceDetails::class)->getConveyanceDetailsByMonthEmployee($entity->getEmployee()->getId(), $entity->getExpenseMonth()->format('Y-m'));
 
+        // Visit counts per agent type for the month, same source as the Visit Summary Report
+        $employeeId = $entity->getEmployee()->getId();
+        $monthStart = strtotime($entity->getExpenseMonth()->format('Y-m-01'));
+        $visitRecords = $this->getDoctrine()->getRepository(CrmVisitDetails::class)->getVisitDetailsSummery(date('Y-m-01 00:00:00', $monthStart), date('Y-m-t 23:59:59', $monthStart), [$employeeId]);
+        $visitTypeCounts = [];
+        foreach (['agent', 'sub-agent', 'other-agent', 'farmer'] as $process) {
+            $visitTypeCounts[$process] = count($visitRecords[$employeeId][$process][date('F', $monthStart)] ?? []);
+        }
+
         return $this->render('@TerminalbdCrm/expenseBatch/details.html.twig', [
             'expenseBatch' => $entity,
             'dailyExpenseParticularAttributes' => isset($expensePaticularAmount['expenseParticularAttributes']) && sizeof($expensePaticularAmount['expenseParticularAttributes'])>0?$expensePaticularAmount['expenseParticularAttributes']:[],
@@ -243,6 +253,7 @@ class ExpenseBatchController extends AbstractController
             'typeOfVehicles' => $typeOfVehicles,
             'transportTypeConveyanceDetails' => $transportTypeConveyanceDetails,
             'nextBatchId' => $this->nextPendingBatchId($entity),
+            'visitTypeCounts' => $visitTypeCounts,
         ]);
     }
 
