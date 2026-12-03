@@ -207,7 +207,7 @@ class ExpenseChart
      */
     public function getPerKmRate()
     {
-        return $this->perKmRate;
+        return \Terminalbd\CrmBundle\Service\MileageRate::rateFor();
     }
 
     /**
